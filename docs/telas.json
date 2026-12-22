@@ -1,0 +1,10 @@
+{
+  "telas": [
+    { "nome": "inicio", "rota": "/", "abrir": "[data-no=coleta]" },
+    { "nome": "execucao", "rota": "/execucoes?status=falhou", "abrir": "tr.abre" },
+    { "nome": "execucoes", "rota": "/execucoes" },
+    { "nome": "fluxos", "rota": "/fluxos" },
+    { "nome": "listas", "rota": "/listas" },
+    { "nome": "servicos", "rota": "/servicos" }
+  ]
+}
