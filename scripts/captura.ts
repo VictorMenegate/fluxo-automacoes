@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
-const { telas } = JSON.parse(readFileSync('docs/telas.json', 'utf8')) as { telas: { nome: string; rota: string; abrir?: string }[] }
+const { telas } = JSON.parse(readFileSync('docs/telas.json', 'utf8')) as { telas: { nome: string; rota: string; abrir?: string; esquema?: 'light' | 'dark' }[] }
 const porta = 20000 + (process.pid % 20000)
 const servidor = spawn('node', ['src/server/index.ts'], { env: { ...process.env, PORT: String(porta), DB_PATH: ':memory:' }, stdio: ['ignore', 'pipe', 'inherit'] })
 await new Promise<void>((ok, falha) => {
@@ -21,15 +21,16 @@ try {
     pagina.on('pageerror', (e) => problemas.push(`${rota}: ${e.message}`))
     for (const t of telas) {
       rota = t.rota + sufixo
+      await pagina.emulateMedia({ colorScheme: t.esquema ?? 'light' })
       await pagina.goto(`http://localhost:${porta}/#${t.rota}`)
       await pagina.waitForLoadState('networkidle')
       // Trocar só o hash não reinicia o networkidle: espera a tela sair do estado de carga.
-      await pagina.waitForTimeout(150)
-      await pagina.waitForFunction(() => document.querySelector('h1, .tv time') && !document.querySelector('.carregando'))
+      await pagina.waitForTimeout(300)
+      await pagina.waitForFunction(() => document.querySelector('h1') && !document.querySelector('.carregando'))
       if (t.abrir) {
         // Pelo teclado, que também alcança o nó que ficou fora da vista no celular.
         await pagina.locator(t.abrir).first().press('Enter')
-        await pagina.waitForTimeout(400)
+        await pagina.waitForTimeout(600)
       }
       const sobra = await pagina.evaluate(() => document.documentElement.scrollWidth - innerWidth)
       if (sobra > 0) problemas.push(`${rota}: ${sobra}px de rolagem lateral`)

@@ -2,13 +2,13 @@
 
 Editor visual e motor de automações: desenhe o fluxo, ligue o gatilho e veja por onde cada item passou, com novas tentativas e retomada a partir da falha.
 
-![Editor com um fluxo de pedidos: a última execução aparece sobre o desenho, com a quantidade de itens em cada ligação](docs/inicio.png)
+![Mesa com um fluxo de pedidos: módulos ligados por cabos coloridos, a quantidade de itens em cada cabo, a gaveta do módulo aberto e a linha do tempo da última execução](docs/inicio.png)
 
 A loja, as pessoas e os serviços são fictícios. Os nós HTTP falam com um simulador local; nenhum pedido sai do processo.
 
 ## O que faz
 
-- **Editor em SVG**: arraste nós, puxe ligações pelas portas, use zoom, desfazer e organização automática. Também funciona por toque e por teclado.
+- **Mesa de ligação em SVG**: o desenho ocupa a tela e as outras telas abrem como folhas por cima dele. Arraste nós, puxe ligações pelas portas, use zoom, desfazer e organização automática. Também funciona por toque e por teclado.
 - **Gatilhos**: manual, agenda (cron de cinco campos, com fuso) e webhook assinado.
 - **Nós**: filtro, condição, transformar, esperar, HTTP e gravar em lista.
 - **Expressões** como `{{ soma(item.linhas, "centavos") }}`, com o resultado calculado ao digitar sobre o último item que chegou ao nó.
@@ -17,7 +17,9 @@ A loja, as pessoas e os serviços são fictícios. Os nós HTTP falam com um sim
 - **Histórico** com reprodução passo a passo sobre o desenho e a entrada e a saída de cada nó.
 - **Serviços simulados** que podem funcionar, oscilar ou cair, para ver o fluxo reagir.
 
-![Execução que falhou: o caminho percorrido, os passos com as novas tentativas e a entrada do nó](docs/execucao.png)
+![Execução que falhou: o caminho percorrido, a linha do tempo com as esperas entre tentativas e a entrada do nó](docs/execucao.png)
+
+![Execuções em ordem, agrupadas por dia, com filtro por situação e por fluxo](docs/execucoes.png)
 
 Para experimentar: em Serviços, ponha `api.contabil.example` como “Funcionando”; em Execuções, abra a que falhou e use “Refazer da falha”.
 
@@ -65,7 +67,7 @@ O que ele não resolve:
 ```
 src/core/     regras puras: expressões, cron, grafo, motor e assinatura
 src/server/   esquema, executor, simulador, dados de exemplo e rotas (Hono + SQLite)
-src/web/      editor em SVG e telas em React; a prévia usa o mesmo core da API
+src/web/      mesa em SVG e folhas em React; a prévia usa o mesmo core da API
 src/demo/     adaptador de banco para o navegador
 tests/        regras e API
 ```
