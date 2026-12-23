@@ -3,7 +3,8 @@ import type { Item, Porta } from '../../core/tipos.ts'
 import { api, useDados } from '../kit/api.ts'
 import { ir } from '../kit/rota.ts'
 import { Abas, Botao, Estado, Selo, tentar, Xis } from '../kit/ui.tsx'
-import { Icone, Quadro, type Selecao } from '../Quadro.tsx'
+import { ObjetoSolto } from '../Arte.tsx'
+import { Quadro, type Selecao } from '../Quadro.tsx'
 import { LinhaDoTempo, useReproducao } from '../Reproducao.tsx'
 import { duracaoTexto, ORIGENS, PORTAS, quando, STATUS, TIPOS, type Execucao as Exec } from '../tipos.ts'
 import { useFolga } from '../useFolga.ts'
@@ -35,7 +36,7 @@ function Ver({ e, fundo, recarregar }: { e: Exec; fundo: boolean; recarregar: ()
       <header className="placa">
         <h1>{e.fluxo}</h1>
         <div className="placa-linha">
-          <Selo tom={STATUS[e.status].tom}>{STATUS[e.status].rotulo}</Selo>
+          <b className={`carimbo tom-${STATUS[e.status].tom}`}>{STATUS[e.status].rotulo}</b>
           <span>{quando(e.criada_em)}{e.terminada_em ? `, ${duracaoTexto(e.terminada_em - e.criada_em)}` : e.acordar_em ? `, acorda ${quando(e.acordar_em)}` : ''}</span>
           <span>{ORIGENS[e.origem]}{e.refaz_de && <> de <a href={`#/execucoes/${e.refaz_de}`}>{e.refaz_de}</a></>}</span>
           <span>nº {e.id}</span>
@@ -52,7 +53,7 @@ function Ver({ e, fundo, recarregar }: { e: Exec; fundo: boolean; recarregar: ()
       </div>
       <section className="doca" aria-label="Linha do tempo"><LinhaDoTempo r={rep} grafo={e.grafo} rotulos aoEscolher={(x) => abrir({ no: x })} /></section>
       {no && <aside className={`gaveta ${escolha ? '' : 'sozinha'}`} aria-label={no.nome}>
-        <header className={`gaveta-topo g-${TIPOS[no.tipo].grupo}`}><svg viewBox="0 0 20 20" className="i20" aria-hidden="true"><Icone tipo={no.tipo} /></svg><h2>{no.nome}</h2><button type="button" className="fechar" aria-label="Fechar" onClick={() => abrir(null)}><Xis /></button></header>
+        <header className={`gaveta-topo g-${TIPOS[no.tipo].grupo}`}><ObjetoSolto tipo={no.tipo} /><div className="gaveta-nome"><span>{TIPOS[no.tipo].rotulo}</span><h2>{no.nome}</h2></div><button type="button" className="fechar" aria-label="Fechar" onClick={() => abrir(null)}><Xis /></button></header>
         <Dados key={no.id} e={e} no={no.id} />
       </aside>}
     </div>

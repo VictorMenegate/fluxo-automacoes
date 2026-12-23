@@ -2,10 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { chaveLigacao, ehGatilho, portasDe, type Problema } from '../core/grafo.ts'
 import type { Quadro as Foto } from '../core/motor.ts'
 import type { Grafo, Ligacao, No, Porta, TipoNo } from '../core/tipos.ts'
+import { Objeto } from './Arte.tsx'
 import { PORTAS, TIPOS } from './tipos.ts'
 
-export const LARGO = 168
-export const ALTO = 60
+export const LARGO = 148
+export const ALTO = 148
+/** Altura da parte colorida, onde ficam o objeto e as tomadas. */
+const COR = 94
+const ENTRA = 47
+const PLUGUE = 13
 const GRADE = 4
 const cortar = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t)
 
@@ -23,26 +28,40 @@ export function resumoNo(n: No): string {
 }
 const saidaEm = (n: No, porta: Porta) => {
   const portas = portasDe(n.tipo)
-  return { x: n.x + LARGO, y: n.y + (portas.length === 1 ? ALTO / 2 : portas.indexOf(porta) === 0 ? 16 : ALTO - 16) }
+  return { x: n.x + LARGO, y: n.y + (portas.length === 1 ? ENTRA : portas.indexOf(porta) === 0 ? 27 : 67) }
 }
 type Ponto = { x: number; y: number }
-/** O cabo cede um pouco com o próprio peso, mais quanto maior o vão. */
-const pontas = (a: Ponto, b: Ponto) => {
-  const d = Math.max(24, Math.abs(b.x - a.x) / 2)
-  const peso = Math.min(46, 7 + Math.hypot(b.x - a.x, b.y - a.y) * 0.09)
+/** O cabo sai do plugue e cede com o próprio peso, mais quanto maior o vão. */
+const pontas = (de: Ponto, ate: Ponto) => {
+  const a = { x: de.x + PLUGUE, y: de.y }
+  const b = { x: ate.x - PLUGUE, y: ate.y }
+  const vao = b.x - a.x
+  // Entre vizinhos o cabo pende em U; de longe, ou para trás, faz a curva aberta.
+  const d = vao > 0 && vao < 90 ? 5 + Math.min(vao, Math.abs(b.y - a.y) * 0.3) : Math.max(30, Math.abs(vao) / 2)
+  const peso = Math.min(60, 32 + Math.hypot(vao, b.y - a.y) * 0.06)
   return [a, { x: a.x + d, y: a.y + peso }, { x: b.x - d, y: b.y + peso }, b] as const
 }
 const curva = (a: Ponto, b: Ponto) => { const [p, q, r, s] = pontas(a, b); return `M${p.x},${p.y}C${q.x},${q.y} ${r.x},${r.y} ${s.x},${s.y}` }
 const meio = (a: Ponto, b: Ponto) => { const [p, q, r, s] = pontas(a, b); return `translate(${(p.x + 3 * q.x + 3 * r.x + s.x) / 8} ${(p.y + 3 * q.y + 3 * r.y + s.y) / 8})` }
-export const Icone = (p: { tipo: TipoNo }) => <path className="icone" d={TIPOS[p.tipo].icone} />
-export const IconeSolto = (p: { tipo: TipoNo }) => <svg className={`bloco g-${TIPOS[p.tipo].grupo}`} viewBox="0 0 20 20" aria-hidden="true"><Icone tipo={p.tipo} /></svg>
-
-/** Placa do módulo. O gatilho tem a ponta esquerda redonda: é onde o fluxo começa. */
-const placa = (w: number, gatilho: boolean, soEsquerda = false) => {
-  const e = gatilho ? ALTO / 2 : 6
-  const d = soEsquerda ? 0 : 6
-  return `M${e} 0H${w - d}a${d} ${d} 0 0 1 ${d} ${d}V${ALTO - d}a${d} ${d} 0 0 1 ${-d} ${d}H${e}A${e} ${e} 0 0 1 0 ${ALTO - e}V${e}A${e} ${e} 0 0 1 ${e} 0Z`
+/** Capa escura, cor e um fio de luz por cima, com um plugue em cada ponta. */
+const Cabo = ({ a, b }: { a: Ponto; b: Ponto }) => {
+  const d = curva(a, b)
+  return (
+    <><path className="queda" d={d} /><path className="capa" d={d} /><path className="traco" d={d} /><path className="luz-cabo" d={d} />
+      <rect className="plugue" x={a.x} y={a.y - 8} width={PLUGUE + 5} height="16" rx="4" /><rect className="plugue" x={b.x - PLUGUE - 5} y={b.y - 8} width={PLUGUE + 5} height="16" rx="4" /></>
+  )
 }
+export const Icone = (p: { tipo: TipoNo }) => <path className="icone" d={TIPOS[p.tipo].icone} />
+
+/** Contorno do módulo. O gatilho tem o lado esquerdo redondo: é onde o fluxo começa. */
+const contorno = (h: number, gatilho: boolean, soCor = false) => {
+  const e = gatilho ? 44 : 14
+  const w = LARGO
+  return soCor
+    ? `M${e} 0H${w - 14}a14 14 0 0 1 14 14V${COR}H0V${e}A${e} ${e} 0 0 1 ${e} 0Z`
+    : `M${e} 0H${w - 14}a14 14 0 0 1 14 14V${h - 14}a14 14 0 0 1-14 14H${e}A${e} ${e} 0 0 1 0 ${h - e}V${e}A${e} ${e} 0 0 1 ${e} 0Z`
+}
+const Tomadinha = () => <><circle className="aro" r="9.500" /><circle className="aro-2" r="6.500" /><circle className="furo" r="4" /></>
 
 export type Selecao = { no: string } | { ligacao: string } | null
 interface Edicao {
@@ -80,8 +99,8 @@ export function Quadro({ grafo, foto, problemas = [], selecao, aoSelecionar, edi
     const xs = grafo.nos.map((n) => n.x)
     const ys = grafo.nos.map((n) => n.y)
     const w = Math.max(...xs) - Math.min(...xs) + LARGO
-    const h = Math.max(...ys) - Math.min(...ys) + ALTO
-    const k = Math.min(1.3, Math.max(area.w < 500 ? 0.92 : 0.62, Math.min(area.w / w, area.h / h)))
+    const h = Math.max(...ys) - Math.min(...ys) + ALTO + 8
+    const k = Math.min(1.35, Math.max(area.w < 500 ? 0.92 : 0.7, Math.min(area.w / w, area.h / h)))
     // Quando não cabe legível, começa pelo gatilho em vez de encolher até sumir.
     setVista({ k, x: area.x + Math.max(0, (area.w - w * k) / 2) - Math.min(...xs) * k, y: area.y + Math.max(0, (area.h - h * k) / 2) - Math.min(...ys) * k })
   }
@@ -206,7 +225,7 @@ export function Quadro({ grafo, foto, problemas = [], selecao, aoSelecionar, edi
       onDrop={(e) => { const tipo = e.dataTransfer.getData('text/no') as TipoNo; if (tipo in TIPOS) { e.preventDefault(); const p = noMundo(e); edicao?.soltar(tipo, Math.round(p.x - LARGO / 2), Math.round(p.y - ALTO / 2)) } }}>
       <svg ref={svg} className={fio ? 'ligando' : ''} role="group" aria-label="Fluxo" onPointerDown={(e) => { inicio.current = { x: e.clientX, y: e.clientY }; desceu(e) }} onPointerMove={moveu} onPointerUp={subiu}
         onPointerCancel={(e) => { dedos.current.delete(e.pointerId); gesto.current = null; setFio(null) }}>
-        <defs><pattern id="malha" width="100" height="100" patternUnits="userSpaceOnUse" patternTransform={`translate(${vista.x} ${vista.y}) scale(${vista.k})`}><path className="malha" d="M20 0V100M40 0V100M60 0V100M80 0V100M0 20H100M0 40H100M0 60H100M0 80H100" /><path className="malha forte" d="M0 0V100M0 0H100" /></pattern></defs>
+        <defs><pattern id="malha" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform={`translate(${vista.x} ${vista.y}) scale(${vista.k})`}><circle className="furo-luz" cx="14" cy="15.200" r="2.800" /><circle className="furo-mesa" cx="14" cy="14" r="2.800" /></pattern></defs>
         <rect width="100%" height="100%" fill="url(#malha)" />
         <g className={suave ? 'mundo suave' : 'mundo'} style={{ transform: `translate(${vista.x}px, ${vista.y}px) scale(${vista.k})` }}>
           {grafo.ligacoes.map((l) => {
@@ -215,15 +234,22 @@ export function Quadro({ grafo, foto, problemas = [], selecao, aoSelecionar, edi
             if (!de || !para) return null
             const chave = chaveLigacao(l)
             const a = saidaEm(de, l.porta)
-            const b = { x: para.x, y: para.y + ALTO / 2 }
+            const b = { x: para.x, y: para.y + ENTRA }
             const conta = foto?.ligacoes[chave]
             const classe = ['fio', `g-${TIPOS[de.tipo].grupo}`, foto && (conta ? 'cheio' : 'vazio'), foto?.atual === l.de && conta && 'corre', selecao && 'ligacao' in selecao && selecao.ligacao === chave && 'escolhido', l.porta === 'erro' && 'de-erro'].filter(Boolean).join(' ')
             return (
               <g key={chave} className={classe} data-ligacao={chave}>
-                <path className="alvo" d={curva(a, b)} /><path className="capa" d={curva(a, b)} /><path className="traco" d={curva(a, b)} />
-                {conta ? <g className="conta" transform={meio(a, b)}><rect x={conta > 99 ? -14 : -10} y="-9" width={conta > 99 ? 28 : 20} height="18" rx="4" /><text textAnchor="middle" y="4">{conta}</text></g> : null}
+                <path className="alvo" d={curva(a, b)} /><Cabo a={a} b={b} />
               </g>
             )
+          })}
+          {/* Por cima de todos os cabos, para nenhum tapar o número do outro. */}
+          {foto && grafo.ligacoes.map((l) => {
+            const de = nos.get(l.de)
+            const para = nos.get(l.para)
+            const chave = chaveLigacao(l)
+            const conta = foto.ligacoes[chave]
+            return de && para && conta ? <g key={chave} className="conta" transform={meio(saidaEm(de, l.porta), { x: para.x, y: para.y + ENTRA })}><rect x={conta > 99 ? -18 : -13} y="3" width={conta > 99 ? 36 : 26} height="22" rx="6" /><text textAnchor="middle" y="19">{conta}</text></g> : null
           })}
           {fio && nos.has(fio.de) && <path className="fio-novo" d={curva(saidaEm(nos.get(fio.de)!, fio.porta), fio)} />}
           {grafo.nos.map((n) => {
@@ -241,19 +267,21 @@ export function Quadro({ grafo, foto, problemas = [], selecao, aoSelecionar, edi
                   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); edicao.remover() }
                 }}>
                 <title>{n.nome}</title>
-                <path className="corpo" d={placa(LARGO, ehGatilho(n))} />
-                <path className="bloco" d={placa(38, ehGatilho(n), true)} />
-                <g transform="translate(9 20)"><Icone tipo={n.tipo} /></g>
-                <text className="nome" x="47" y="26">{cortar(n.nome, 17)}</text>
-                <text className="resumo" x="47" y="42">{cortar(resumoNo(n), 17)}</text>
-                {!ehGatilho(n) && <g className="porta entra" transform={`translate(0 ${ALTO / 2})`}><circle className="aro" r="6.5" /><circle className="furo" r="2.8" /></g>}
+                <g className="aparelho">
+                  <path className="base" d={contorno(ALTO, ehGatilho(n))} transform="translate(0 8)" /><path className="corpo" d={contorno(ALTO, ehGatilho(n))} /><path className="cor" d={contorno(ALTO, ehGatilho(n), true)} />
+                  <g transform={`translate(${portas.length > 1 ? 10 : 24} 9)`}><Objeto tipo={n.tipo} /></g>
+                  <text className="nome" x={ehGatilho(n) ? 18 : 13} y="116">{cortar(n.nome, 17)}</text>
+                  <text className="resumo" x={ehGatilho(n) ? 18 : 13} y="133">{cortar(resumoNo(n), 19)}</text>
+                </g>
+                <path className="contorno" d={contorno(ALTO, ehGatilho(n))} />
+                {!ehGatilho(n) && <g className="porta entra" transform={`translate(0 ${ENTRA})`}><Tomadinha /></g>}
                 {portas.map((p) => { const s = saidaEm(n, p); return (
                   <g key={p} className={`porta sai de-${p}`} data-porta={`${n.id}:${p}`} transform={`translate(${s.x - n.x} ${s.y - n.y})`}>
-                    <circle className="alvo" r="14" /><circle className="aro" r="6.5" /><circle className="furo" r="2.8" />
-                    {portas.length > 1 && <text x="-11" y={p === portas[0] ? -4 : 11} textAnchor="end">{PORTAS[p]}</text>}
+                    <circle className="alvo" r="18" /><Tomadinha />
+                    {portas.length > 1 && <text x="-14" y="4.500" textAnchor="end">{PORTAS[p]}</text>}
                   </g>) })}
-                {f && <g className="marca-estado" transform={`translate(38 0)`}><circle r="9" /><path d={f.tipo === 'falhou' ? 'M-3-3 3 3M3-3-3 3' : f.tipo === 'pulado' ? 'M-3.5 0h7' : f.tipo === 'dormiu' || f.tipo === 'tentar' ? 'M0-4V0L3 2' : 'M-4 0-1 3 4-3'} />{f.tentativas > 1 && <text x="13" y="-4">{f.tentativas}ª</text>}</g>}
-                {!f && (comErro.has(n.id) || comAviso.has(n.id)) && <g className="marca-problema" transform={`translate(38 0)`}><circle r="9" /><path d="M0-4.5V1M0 3.8V4" /></g>}
+                {f && <g className="marca-estado" transform={`translate(${ehGatilho(n) ? 40 : 16} 0)`}><circle r="13" /><path transform="scale(1.4)" d={f.tipo === 'falhou' ? 'M-3-3 3 3M3-3-3 3' : f.tipo === 'pulado' ? 'M-3.5 0h7' : f.tipo === 'dormiu' || f.tipo === 'tentar' ? 'M0-4V0L3 2' : 'M-4 0-1 3 4-3'} />{f.tentativas > 1 && <text x="18" y="-5">{f.tentativas}ª</text>}</g>}
+                {!f && (comErro.has(n.id) || comAviso.has(n.id)) && <g className="marca-problema" transform={`translate(${ehGatilho(n) ? 40 : 16} 0)`}><circle r="13" /><path transform="scale(1.4)" d="M0-4.5V1M0 3.8V4" /></g>}
               </g>
             )
           })}
@@ -270,17 +298,17 @@ export function Quadro({ grafo, foto, problemas = [], selecao, aoSelecionar, edi
   )
 }
 
-/** Miniatura sem texto, só a forma do fluxo, na mesma escala para todos. */
+/** O fluxo em miniatura: só a parte colorida dos módulos, com as linhas mais juntas. */
 export function Miniatura({ grafo }: { grafo: Grafo }) {
-  const nos = new Map(grafo.nos.map((n) => [n.id, n]))
-  const xs = grafo.nos.map((n) => n.x)
-  const ys = grafo.nos.map((n) => n.y)
+  const nos = new Map(grafo.nos.map((n) => [n.id, { ...n, y: n.y * 0.68 }]))
+  const xs = [...nos.values()].map((n) => n.x)
+  const ys = [...nos.values()].map((n) => n.y)
   const w = Math.max(...xs) - Math.min(...xs) + LARGO
-  const h = Math.max(...ys) - Math.min(...ys) + ALTO
+  const h = Math.max(...ys) - Math.min(...ys) + COR
   return (
-    <svg className="miniatura" viewBox={`${Math.min(...xs) - 8} ${Math.min(...ys) - 8} ${w + 16} ${h + 16}`} style={{ width: (w + 16) * 0.43 }} aria-hidden="true">
-      {grafo.ligacoes.map((l) => { const a = nos.get(l.de); const b = nos.get(l.para); if (!a || !b) return null; const d = curva(saidaEm(a, l.porta), { x: b.x, y: b.y + ALTO / 2 }); return <g key={chaveLigacao(l)} className={`g-${TIPOS[a.tipo].grupo} ${l.porta === 'erro' ? 'de-erro' : ''}`}><path className="capa" d={d} /><path className="cabo" d={d} /></g> })}
-      {grafo.nos.map((n) => <g key={n.id} className={`g-${TIPOS[n.tipo].grupo}`} transform={`translate(${n.x} ${n.y})`}><path className="corpo" d={placa(LARGO, ehGatilho(n))} /><path className="bloco" d={placa(56, ehGatilho(n), true)} /></g>)}
+    <svg className="miniatura" viewBox={`${Math.min(...xs) - 12} ${Math.min(...ys) - 12} ${w + 24} ${h + 38}`} style={{ maxWidth: (w + 24) * 0.8 }} aria-hidden="true">
+      {grafo.ligacoes.map((l) => { const a = nos.get(l.de); const b = nos.get(l.para); return a && b && <g key={chaveLigacao(l)} className={`fio g-${TIPOS[a.tipo].grupo} ${l.porta === 'erro' ? 'de-erro' : ''}`}><Cabo a={saidaEm(a, l.porta)} b={{ x: b.x, y: b.y + ENTRA }} /></g> })}
+      {[...nos.values()].map((n) => <g key={n.id} className={`no g-${TIPOS[n.tipo].grupo}`} transform={`translate(${n.x} ${n.y})`}><path className="lado" d={contorno(COR, ehGatilho(n))} transform="translate(0 10)" /><path className="cor" d={contorno(COR, ehGatilho(n))} /><g transform="translate(26 9)"><Objeto tipo={n.tipo} /></g></g>)}
     </svg>
   )
 }

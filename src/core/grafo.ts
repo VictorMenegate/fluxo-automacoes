@@ -151,8 +151,8 @@ export const temErro = (p: Problema[]) => p.some((x) => x.nivel === 'erro')
 const MS = { s: 1000, min: 60_000, h: 3_600_000, d: 86_400_000 }
 export const duracao = (n: NoDe<'esperar'>) => n.params.quantidade * MS[n.params.unidade]
 
-export const PASSO_X = 218
-export const PASSO_Y = 124
+export const PASSO_X = 214
+export const PASSO_Y = 176
 /** Coluna = maior distância até o gatilho; dentro dela, a altura média de quem alimenta. */
 export function organizar(g: Grafo): Grafo {
   const { ordem, presos } = ordenar(g)

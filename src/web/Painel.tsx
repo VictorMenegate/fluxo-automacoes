@@ -5,7 +5,7 @@ import type { Grafo, Item, Ligacao, No, NoDe, Params, Porta, TipoNo } from '../c
 import { CampoExpr, CamposDoItem, Foco, type Inseridor } from './CampoExpr.tsx'
 import { Gancho } from './Gancho.tsx'
 import { Botao, Campo, Xis } from './kit/ui.tsx'
-import { Icone } from './Quadro.tsx'
+import { ObjetoSolto } from './Arte.tsx'
 import { PORTAS, quando, TIPOS, type Amostra, type Fluxo } from './tipos.ts'
 
 export const PADRAO: { [T in TipoNo]: () => Params[T] } = {
@@ -36,8 +36,8 @@ export function Painel(p: PropsPainel) {
   return (
     <Foco value={foco}>
       <header className={`gaveta-topo g-${TIPOS[no.tipo].grupo}`}>
-        <svg viewBox="0 0 20 20" className="i20" role="img" aria-label={TIPOS[no.tipo].rotulo}><Icone tipo={no.tipo} /></svg>
-        <input aria-label="Nome do nó" maxLength={60} value={no.nome} onChange={(e) => p.aoMudar({ ...no, nome: e.target.value }, `nome-${no.id}`)} />
+        <ObjetoSolto tipo={no.tipo} />
+        <div className="gaveta-nome"><span>{TIPOS[no.tipo].rotulo}</span><input aria-label="Nome do nó" maxLength={60} value={no.nome} onChange={(e) => p.aoMudar({ ...no, nome: e.target.value }, `nome-${no.id}`)} /></div>
         {!gatilho && <button type="button" className="fechar" aria-label="Remover nó" title="Remover" onClick={p.aoRemover}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6M8.5 9v4M11.5 9v4" /></svg></button>}
         <button type="button" className="fechar" aria-label="Fechar" onClick={p.aoFechar}><Xis /></button>
       </header>

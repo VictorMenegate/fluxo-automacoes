@@ -1,31 +1,37 @@
 /* Medidas e cores da bancada. Os módulos e os cabos têm a mesma cor no claro e no escuro; muda a mesa. */
 :root {
   color-scheme: light dark;
-  --mesa: #b3c2ba; --malha: #10302f14; --malha-forte: #10302f26; --mesa-texto: #0f2d2b; --mesa-mudo: #2f4742; --sombra: #10302f40;
-  --face: #f3f7f4; --face-2: #e3ebe6; --campo: #fff; --linha: #c6d3cb; --borda: #7e938b; --texto: #102d2b; --mudo: #48605a;
+  --mesa: #a9c7ba; --mesa-texto: #0c2b28; --mesa-mudo: #24443e; --furo-mesa: #7fa596; --furo-luz: #cfe3da; --sombra: #0b2b2852;
+  --face: #f6f8f1; --face-2: #e4ebe2; --campo: #fffffb; --linha: #cbd6cc; --borda: #7e938b; --texto: #102d2b; --mudo: #48605a;
   --bom: #146c43; --aviso: #7c5000; --ruim: #b3261e; --acento: #0b5450;
-  --marca: #f4c430; --sobre-marca: #14211f; --tinta: #14211f;
-  --no: #fff; --no-mudo: #4d5f5a; --no-bom: #146c43; --no-aviso: #7c5000; --no-ruim: #b3261e; --capa: #1b3a37; --furo: #14211f;
-  --g-gatilho: #f4c430; --g-caminho: #f2914a; --g-dado: #62bdf0; --g-tempo: #ff9fb8; --g-fora: #c79af2; --erro-cabo: #ee5a4f;
+  --marca: #ffcb2e; --sobre-marca: #14211f; --tinta: #14211f; --papel: #fffaf0; --papel-2: #dcdccb; --destaque: #f0452f; --destaque-2: #b82c1c;
+  --no: #fffdf4; --no-mudo: #4d5f5a; --no-bom: #12794a; --no-aviso: #a86400; --no-ruim: #c42a1c; --capa: #0c2624; --furo: #0c1817;
+  --g-gatilho: #ffcb2e; --g-caminho: #ff8a47; --g-dado: #54b4f5; --g-tempo: #ff8fb0; --g-fora: #bd8ffa; --erro-cabo: #f0452f;
   --letra: 'Golos Text', ui-sans-serif, system-ui, sans-serif; --mono: 'Sometype Mono', ui-monospace, Menlo, Consolas, monospace;
   font: 14px/1.45 var(--letra); interpolate-size: allow-keywords;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --mesa: #0f3836; --malha: #ffffff0b; --malha-forte: #ffffff17; --mesa-texto: #ecf4f0; --mesa-mudo: #abc6bf; --sombra: #0006;
+    --mesa: #0f3d39; --mesa-texto: #f1f7f2; --mesa-mudo: #abc6bf; --furo-mesa: #082422; --furo-luz: #1c534d; --sombra: #0007;
     --face: #09211f; --face-2: #14332f; --campo: #0e2a28; --linha: #1e4541; --borda: #55796f; --texto: #e6f0ec; --mudo: #9bb7b0;
-    --bom: #6ed29c; --aviso: #f1b746; --ruim: #ff9086; --acento: #f4c430;
-    --no: #f1f5ef; --capa: #061a19;
+    --bom: #6ed29c; --aviso: #f1b746; --ruim: #ff9086; --acento: #ffcb2e; --no: #f6f5ea; --capa: #051716;
   }
 }
+/* O que é aparelho (barras, docas, bancadas) fica escuro também na mesa clara. */
+.principal, .doca, .paleta, .zoom, .comandos, .bancada, .trafego {
+  color-scheme: dark; color: var(--texto);
+  --face: #0a2624; --face-2: #17403b; --campo: #0e2f2c; --linha: #1f4b46; --borda: #5b8278; --texto: #eef5f0; --mudo: #a6c1b9;
+  --bom: #6ed29c; --aviso: #ffc24b; --ruim: #ff9086; --acento: #ffcb2e;
+}
 .g-gatilho { --g: var(--g-gatilho); } .g-caminho { --g: var(--g-caminho); } .g-dado { --g: var(--g-dado); } .g-tempo { --g: var(--g-tempo); } .g-fora { --g: var(--g-fora); }
+[class*='g-'] { --g-escuro: color-mix(in oklab, var(--g) 62%, #1c1410); }
 .tom-bom { --c: var(--bom); color: var(--c); } .tom-aviso { --c: var(--aviso); color: var(--c); } .tom-ruim { --c: var(--ruim); color: var(--c); } .tom-neutro { --c: var(--mudo); color: var(--c); }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body { margin: 0; background: var(--mesa); color: var(--texto); overflow: hidden; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, dl, dd, ul, ol, figure { margin: 0; padding: 0; } ul, ol { list-style: none; }
-h1 { font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -.022em; } h2 { font-size: 16px; line-height: 1.25; font-weight: 600; } h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+h1 { font-size: 52px; line-height: 1; font-weight: 760; letter-spacing: -.04em; } h2 { font-size: 16px; line-height: 1.25; font-weight: 600; } h3 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
 a { color: inherit; text-underline-offset: .2em; } button, input, select, textarea { font: inherit; color: inherit; } button { cursor: pointer; } em { font-style: normal; } small { font-size: 12.5px; }
 code, time, .json, .codigo, .expr textarea { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; } main:focus, nav:focus { outline: 0; }
@@ -39,6 +45,7 @@ code, time, .json, .codigo, .expr textarea { font-family: var(--mono); font-vari
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--borda); border-radius: 5px; background: var(--face); font-weight: 550; white-space: nowrap; text-decoration: none; transition: scale .1s, background .12s; }
 .btn:hover:not(:disabled) { background: var(--face-2); } .btn:active:not(:disabled) { scale: .97; } .btn:disabled { color: var(--mudo); border-color: var(--linha); cursor: not-allowed; }
 .btn-primario { background: var(--marca); border-color: color-mix(in oklab, var(--marca) 70%, #000); color: var(--sobre-marca); font-weight: 600; } .btn-primario:hover:not(:disabled) { background: color-mix(in oklab, var(--marca) 86%, #fff); } .btn-primario:disabled { background: var(--face-2); }
+.btn-tinta { background: var(--tinta); border-color: var(--tinta); color: #fff; min-height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 600; } .btn-tinta:hover:not(:disabled) { background: #2b413d; }
 .btn-perigo:not(:disabled) { color: var(--ruim); border-color: color-mix(in oklab, var(--ruim) 60%, var(--face)); } .btn-p { min-height: 30px; padding: 0 9px; font-size: 13px; } .btn-fantasma { border-color: transparent; background: none; }
 .fechar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border: 0; border-radius: 5px; background: none; color: inherit; } .fechar:hover { background: color-mix(in oklab, currentColor 12%, transparent); } .fechar:active { scale: .97; }
 .solto { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 1px; }
@@ -58,15 +65,17 @@ select { appearance: none; padding-right: 28px; background-image: linear-gradien
 .abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } .abas button { display: flex; gap: 7px; align-items: baseline; min-height: 34px; padding: 6px 11px; border: 1px solid var(--linha); border-bottom: 0; border-radius: 5px 5px 0 0; background: none; color: var(--mudo); white-space: nowrap; } .abas b { font: 500 12.5px var(--mono); } .abas [aria-selected=true] { background: var(--campo); color: var(--texto); font-weight: 600; } .abas + .json { margin-top: -14px; border-radius: 0 5px 5px 5px; }
 .json { margin: 0; padding: 12px; border: 1px solid var(--linha); border-radius: 5px; background: var(--campo); overflow: auto; font-size: 13px; line-height: 1.55; }
 
-.vazio { padding: 48px 16px; text-align: center; color: var(--mudo); } .erro { padding: 9px 12px; border-radius: 5px; color: var(--ruim); background: color-mix(in oklab, var(--ruim) 13%, var(--face)); font-weight: 550; }
+.vazio { display: grid; justify-items: center; gap: 18px; padding: 40px 16px; text-align: center; font-size: 17px; font-weight: 550; } .erro { padding: 9px 12px; border-radius: 5px; color: var(--ruim); background: color-mix(in oklab, var(--ruim) 13%, var(--face)); font-weight: 550; }
 .carregando { display: grid; place-items: center; min-height: 160px; flex: 1; animation: surge .2s .15s both; } .carregando i { width: 120px; height: 5px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--marca) 0 14px, var(--capa) 14px 24px); animation: corrente .5s linear infinite; } @keyframes corrente { to { background-position: 24px 0; } } @keyframes surge { from { opacity: 0; } }
 
-dialog { width: min(520px, calc(100vw - 24px)); max-height: 88dvh; padding: 0; border: 1px solid var(--borda); border-radius: 8px; background: var(--face); color: inherit; box-shadow: 0 24px 60px var(--sombra); transition: opacity .15s, scale .15s; } @starting-style { dialog[open] { opacity: 0; scale: .97; } } dialog.largo { width: min(820px, calc(100vw - 24px)); } dialog::backdrop { background: color-mix(in oklab, var(--mesa) 30%, #000a); }
-.dialogo > header { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 16px 12px 8px 20px; } .dialogo h2 { font-size: 20px; letter-spacing: -.01em; padding-top: 5px; overflow-wrap: anywhere; } .dialogo-corpo { display: grid; gap: 16px; padding: 6px 20px 20px; } .dialogo-corpo > * { min-width: 0; } .dialogo-corpo h3 { margin: 0 0 -8px; } .dialogo > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--linha); background: var(--face); position: sticky; bottom: 0; } .dialogo > footer .btn-perigo:first-child:not(:only-child) { margin-right: auto; }
+dialog { width: min(520px, calc(100vw - 24px)); max-height: 88dvh; padding: 0; border: 0; border-bottom: 9px solid var(--capa); border-radius: 18px; background: var(--face); color: inherit; box-shadow: 0 24px 60px var(--sombra); transition: opacity .15s, scale .15s; } @starting-style { dialog[open] { opacity: 0; scale: .97; } } dialog.largo { width: min(820px, calc(100vw - 24px)); } dialog::backdrop { background: color-mix(in oklab, var(--mesa) 30%, #000a); }
+.dialogo > header { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 20px 14px 10px 24px; } .dialogo h2 { font-size: 26px; font-weight: 720; letter-spacing: -.03em; line-height: 1.1; padding-top: 3px; overflow-wrap: anywhere; } .dialogo-corpo { display: grid; gap: 16px; padding: 6px 24px 22px; } .dialogo-corpo > * { min-width: 0; } .dialogo-corpo h3 { margin: 0 0 -8px; } .dialogo > footer { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--linha); background: var(--face); position: sticky; bottom: 0; } .dialogo > footer .btn-perigo:first-child:not(:only-child) { margin-right: auto; }
 .avisos { display: grid; gap: 8px; justify-items: center; } .avisos[popover] { inset: 72px 0 auto; margin: 0 auto; padding: 0; width: fit-content; border: 0; background: none; overflow: visible; } .avisos:not(:popover-open) { display: none; }
 .aviso { max-width: min(440px, calc(100vw - 32px)); padding: 11px 16px; border-radius: 5px; background: var(--marca); color: var(--sobre-marca); font-weight: 550; box-shadow: 0 8px 24px var(--sombra); transition: opacity .15s, scale .15s; } .aviso-ruim { background: #a8251c; color: #fff; } @starting-style { .aviso { opacity: 0; scale: .97; } }
 
-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; } th { position: sticky; top: 0; z-index: 1; padding: 9px 14px; background: var(--face-2); font: 500 12.5px var(--mono); color: var(--mudo); text-align: left; white-space: nowrap; } td { padding: 0 14px; height: 38px; border-bottom: 1px solid var(--linha); white-space: nowrap; } .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-tbody tr { cursor: pointer; } tbody tr:hover td { background: var(--face-2); } tbody tr[aria-selected=true] td { background: var(--marca); color: var(--sobre-marca); } tbody tr:focus-visible { outline-offset: -2px; }
-@media (max-width: 960px) { .btn, .fechar, input:not([type=checkbox], [type=range]), select, textarea, .abas button { min-height: 44px; font-size: 16px; } .fechar { width: 44px; height: 44px; } .btn { font-size: 15px; } td { height: 44px; } .so-celular { display: grid !important; } h1 { font-size: 24px; } }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+th { position: sticky; top: 0; z-index: 1; padding: 11px 16px; background: var(--campo); border-bottom: 2px solid var(--texto); font: 600 12.5px var(--mono); color: var(--mudo); text-align: left; white-space: nowrap; }
+td { padding: 0 16px; height: 44px; border-bottom: 1px solid var(--linha); white-space: nowrap; } td:first-child { font-weight: 600; } .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tbody tr { cursor: pointer; } tbody tr:hover td { background: var(--face-2); } tbody tr[aria-selected=true] td { background: var(--g-dado); color: var(--tinta); } tbody tr:focus-visible { outline-offset: -2px; }
+@media (max-width: 960px) { .btn, .fechar, input:not([type=checkbox], [type=range]), select, textarea, .abas button { min-height: 44px; font-size: 16px; } .fechar { width: 44px; height: 44px; } .btn { font-size: 15px; } td { height: 44px; } .so-celular { display: grid !important; } h1 { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

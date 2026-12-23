@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { chaveLigacao, ehGatilho, gatilhoDe, impedimento, organizar, portasDe, temErro, validar } from '../../core/grafo.ts'
+import { chaveLigacao, ehGatilho, gatilhoDe, impedimento, organizar, PASSO_X, PASSO_Y, portasDe, temErro, validar } from '../../core/grafo.ts'
 import type { Grafo, Ligacao, No, TipoNo } from '../../core/tipos.ts'
 import { api, useDados } from '../kit/api.ts'
 import { ir } from '../kit/rota.ts'
 import { avisar, Botao, Campo, Dialogo, Estado, Selo, tentar, Xis } from '../kit/ui.tsx'
 import { PADRAO, Painel } from '../Painel.tsx'
-import { ALTO, IconeSolto, LARGO, Quadro, type Selecao } from '../Quadro.tsx'
+import { CaboSolto, ObjetoSolto } from '../Arte.tsx'
+import { ALTO, LARGO, Quadro, type Selecao } from '../Quadro.tsx'
 import { LinhaDoTempo, useReproducao } from '../Reproducao.tsx'
 import { PORTAS, quando, STATUS, TIPOS, type Amostra, type Execucao, type Fluxo, type LinhaExecucao, type ResumoFluxo } from '../tipos.ts'
 import { useFolga } from '../useFolga.ts'
@@ -28,7 +29,7 @@ export function Editor({ id, ...p }: PropsEditor) {
   }, [id, p.fundo, rever])
   const escolhido = id ?? fluxos.dados?.[0]?.id
   if (!fluxos.dados) return <div className="mesa parada"><Estado {...fluxos}>{null}</Estado></div>
-  if (escolhido === undefined) return <div className="mesa parada" inert={p.fundo}><h1>Nenhum fluxo na mesa</h1><a className="btn btn-primario" href="#/fluxos">Criar o primeiro</a></div>
+  if (escolhido === undefined) return <div className="mesa parada" inert={p.fundo}><CaboSolto /><h1>Nenhum fluxo na mesa</h1><a className="btn btn-primario" href="#/fluxos">Criar o primeiro</a></div>
   return <Carregar key={escolhido} id={escolhido} fluxos={fluxos.dados} {...p} />
 }
 
@@ -126,8 +127,8 @@ function Mesa({ inicial, fluxos, noInicial, fundo, aoApagar }: Omit<PropsEditor,
     const novoId = `n${Math.max(0, ...grafo.nos.map((n) => Number(/^n(\d+)$/.exec(n.id)?.[1] ?? 0))) + 1}`
     const de = em ? undefined : (no ?? grafo.nos.at(-1))
     const porta = de && portasDe(de.tipo).find((x) => !grafo.ligacoes.some((l) => l.de === de.id && l.porta === x))
-    let { x, y } = em ?? (de ? { x: de.x + LARGO + 36, y: de.y } : { x: 0, y: 0 })
-    while (!em && grafo.nos.some((n) => Math.abs(n.x - x) < LARGO && Math.abs(n.y - y) < ALTO + 12)) y += ALTO + 44
+    let { x, y } = em ?? (de ? { x: de.x + PASSO_X, y: de.y } : { x: 0, y: 0 })
+    while (!em && grafo.nos.some((n) => Math.abs(n.x - x) < LARGO && Math.abs(n.y - y) < ALTO + 12)) y += PASSO_Y
     const novo = { id: novoId, tipo, nome: TIPOS[tipo].rotulo, x, y, params: PADRAO[tipo]() } as No
     mudar((g) => ({ nos: [...g.nos, novo], ligacoes: de && porta ? [...g.ligacoes, { de: de.id, porta, para: novoId }] : g.ligacoes }))
     setSelecao({ no: novoId })
@@ -192,12 +193,12 @@ function Mesa({ inicial, fluxos, noInicial, fundo, aoApagar }: Omit<PropsEditor,
         <Botao tipo="primario" disabled={ocupado || temErro(problemas)} onClick={executar}>Executar</Botao>
       </div>
       <div className={`paleta ${paleta ? 'aberta' : ''}`} role="toolbar" aria-label="Adicionar nó" aria-orientation="vertical">
-        {ACOES.map((t) => <button type="button" key={t} className={`g-${TIPOS[t].grupo}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/no', t)} onClick={() => adicionar(t)}><IconeSolto tipo={t} /><span>{TIPOS[t].rotulo}</span></button>)}
+        {ACOES.map((t) => <button type="button" key={t} className={`g-${TIPOS[t].grupo}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/no', t)} onClick={() => adicionar(t)}><ObjetoSolto tipo={t} /><span>{TIPOS[t].rotulo}</span></button>)}
       </div>
-      <section className="doca" aria-label="Última execução">
+      <section className={`doca ${visivel ? `tom-${STATUS[visivel.status].tom}` : ''}`} aria-label="Última execução">
         {visivel ? (
-          <><a className="qual" href={`#/execucoes/${visivel.id}`}><Selo tom={STATUS[visivel.status].tom}>{STATUS[visivel.status].rotulo}</Selo><time>{quando(visivel.criada_em)}</time></a><LinhaDoTempo r={rep} grafo={visivel.grafo} /></>
-        ) : <p className="mudo">{sujo ? 'Alterações não salvas' : 'Este desenho ainda não rodou'}</p>}
+          <><a className="qual" href={`#/execucoes/${visivel.id}`}><b>{STATUS[visivel.status].rotulo}</b><time>{quando(visivel.criada_em)}</time></a><LinhaDoTempo r={rep} grafo={visivel.grafo} /></>
+        ) : <p className="sem-rodar">{sujo ? 'Alterações não salvas' : 'Este desenho ainda não rodou'}</p>}
       </section>
       {aberta && <aside className="gaveta" key={no ? 'no' : ligacao ? 'ligacao' : 'fluxo'} aria-label="Detalhes">
         {no ? (

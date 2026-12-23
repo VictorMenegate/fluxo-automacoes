@@ -8,7 +8,7 @@ const ouvir = (f: () => void) => { estreita.addEventListener('change', f); addEv
 export function useFolga(tipo: 'editor' | 'execucao', gaveta: boolean, gavetaNoCelular = gaveta): Folga {
   const celular = useSyncExternalStore(ouvir, () => estreita.matches)
   const altura = useSyncExternalStore(ouvir, () => innerHeight)
-  if (celular) return { t: tipo === 'editor' ? 92 : 136, l: 16, r: 16, b: gavetaNoCelular ? Math.round(altura * 0.6) + 20 : tipo === 'editor' ? 190 : 262 }
-  const lado = tipo === 'editor' ? 344 : 400
-  return { t: 148, l: tipo === 'editor' ? 122 : 36, r: gaveta ? lado + 36 : 36, b: tipo === 'editor' ? 96 : 180 }
+  if (celular) return { t: tipo === 'editor' ? 104 : 150, l: 20, r: 20, b: gavetaNoCelular ? Math.round(altura * 0.6) + 20 : tipo === 'editor' ? 200 : 274 }
+  const lado = tipo === 'editor' ? 352 : 400
+  return { t: 172, l: tipo === 'editor' ? 116 : 32, r: gaveta ? lado + 36 : 26, b: tipo === 'editor' ? 100 : 190 }
 }
