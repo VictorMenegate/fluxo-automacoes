@@ -1,10 +1,10 @@
 {
   "telas": [
-    { "nome": "inicio", "rota": "/", "abrir": "[data-no=coleta]", "esquema": "dark" },
+    { "nome": "inicio", "rota": "/", "esquema": "dark" },
     { "nome": "execucao", "rota": "/execucoes?status=falhou", "abrir": "a.registro", "esquema": "dark" },
     { "nome": "execucoes", "rota": "/execucoes", "esquema": "light" },
-    { "nome": "fluxos", "rota": "/fluxos", "esquema": "dark" },
+    { "nome": "fluxos", "rota": "/fluxos", "esquema": "light" },
     { "nome": "listas", "rota": "/listas", "abrir": "tbody tr", "esquema": "light" },
-    { "nome": "servicos", "rota": "/servicos", "esquema": "light" }
+    { "nome": "servicos", "rota": "/servicos", "esquema": "dark" }
   ]
 }
