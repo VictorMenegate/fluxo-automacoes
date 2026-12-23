@@ -24,6 +24,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@fontsource-variable/golos-text':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/sometype-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -59,6 +65,12 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.5(@types/node@22.20.8))
 
 packages:
+
+  '@fontsource-variable/golos-text@5.3.1':
+    resolution: {integrity: sha512-ECpitUEGUqJyKxKO3J3ZAMLcJ4oQmhDBamWTQ4bXgjiuKDJ8+8QsX97CdvDa8SoTGYMAz6YxSRweCnoh8xfgrA==}
+
+  '@fontsource-variable/sometype-mono@5.3.1':
+    resolution: {integrity: sha512-FUZD3n1Kc8t4C7NYu5hC3m3I2XcQCMeCztfOwoYkRqICB7ovBtoF23LkS3LTVSh7QRZe9UmQHwT+BWVIzOWwWQ==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -738,6 +750,10 @@ packages:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
 snapshots:
+
+  '@fontsource-variable/golos-text@5.3.1': {}
+
+  '@fontsource-variable/sometype-mono@5.3.1': {}
 
   '@hono/node-server@2.1.13(hono@5.0.4)':
     dependencies:

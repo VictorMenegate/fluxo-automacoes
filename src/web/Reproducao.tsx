@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { quadro, type Passo } from '../core/motor.ts'
 import type { Grafo } from '../core/tipos.ts'
-import { horaExata, PASSOS } from './tipos.ts'
+import { Icone } from './Quadro.tsx'
+import { duracaoTexto, horaExata, PASSOS, TIPOS } from './tipos.ts'
 
 /** Posição na reprodução. Começa no fim; `tocar` volta ao começo e avança sozinho. */
 export function useReproducao(id: number | undefined, grafo: Grafo | undefined, passos: Passo[] | undefined) {
@@ -24,7 +25,7 @@ export function useReproducao(id: number | undefined, grafo: Grafo | undefined, 
   }, [tocando, n, total])
   const foto = useMemo(() => (grafo && passos ? quadro(grafo, passos, n) : null), [grafo, passos, n])
   return {
-    n, total, foto, tocando,
+    n, total, foto, tocando, passos: passos ?? [],
     /** Parado no fim não há passo em destaque: o que interessa é o resultado. */
     desenho: foto && n >= total && !tocando ? { ...foto, atual: null } : foto, passo: passos?.[n - 1],
     ir: (x: number) => { setTocando(false); setN(Math.max(1, Math.min(total, x))) },
@@ -33,12 +34,51 @@ export function useReproducao(id: number | undefined, grafo: Grafo | undefined, 
 }
 export type Reproducao = ReturnType<typeof useReproducao>
 
-export function Controle({ r, grafo }: { r: Reproducao; grafo: Grafo }) {
+export function LinhaDoTempo({ r, grafo, rotulos, aoEscolher }: { r: Reproducao; grafo: Grafo; rotulos?: boolean; aoEscolher?: (no: string) => void }) {
+  const trilha = useRef<HTMLOListElement>(null)
+  const nome = (id: string) => grafo.nos.find((n) => n.id === id)?.nome
+  useEffect(() => {
+    const t = trilha.current!
+    const mostrar = () => {
+      const li = t.children[r.n - 1]
+      if (!li) return
+      const a = li.getBoundingClientRect()
+      const b = t.getBoundingClientRect()
+      if (a.left < b.left || a.right > b.right) t.scrollLeft += a.left - b.left - b.width / 2
+    }
+    // A doca encolhe quando a gaveta abre.
+    const o = new ResizeObserver(mostrar)
+    o.observe(t)
+    return () => o.disconnect()
+  }, [r.n, r.total])
+  const ir = (n: number) => { r.ir(n); const p = r.passos[n - 1]; if (p) aoEscolher?.(p.no) }
   return (
-    <div className="controle">
+    <div className={`tempo ${rotulos ? 'com-rotulos' : ''}`}>
       <button type="button" className="tocar" aria-label={r.tocando ? 'Pausar' : 'Reproduzir'} onClick={r.tocar}><svg viewBox="0 0 20 20"><path d={r.tocando ? 'M6 4h3v12H6zM11 4h3v12h-3z' : 'M6 3.5v13l10.5-6.5z'} /></svg></button>
-      <input type="range" min={1} max={Math.max(1, r.total)} value={Math.max(1, r.n)} aria-label="Passo" onChange={(e) => r.ir(Number(e.target.value))} />
-      <span className="passo-atual"><b>{r.n}/{r.total}</b>{r.passo && <>{grafo.nos.find((x) => x.id === r.passo!.no)?.nome}<em className={`tom-${PASSOS[r.passo.tipo].tom}`}>{PASSOS[r.passo.tipo].rotulo}</em><time>{horaExata(r.passo.em)}</time></>}</span>
+      <ol className="trilha" ref={trilha} aria-label="Passos" onKeyDown={(e) => {
+        const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+        if (!d) return
+        e.preventDefault()
+        const n = Math.max(1, Math.min(r.total, r.n + d))
+        ir(n)
+        trilha.current!.children[n - 1]?.querySelector('button')?.focus()
+      }}>
+        {r.passos.map((p, i) => {
+          const no = grafo.nos.find((n) => n.id === p.no)
+          const seguinte = r.passos[i + 1]
+          const vao = seguinte ? seguinte.em - p.em : 0
+          return (
+            <li key={i} className={[`passo t-${p.tipo}`, no && `g-${TIPOS[no.tipo].grupo}`, i + 1 > r.n && 'futuro'].filter(Boolean).join(' ')}>
+              <button type="button" tabIndex={i + 1 === r.n ? 0 : -1} aria-current={i + 1 === r.n ? 'step' : undefined} title={rotulos ? undefined : `${no?.nome}: ${PASSOS[p.tipo].rotulo}`} aria-label={`${no?.nome}, ${PASSOS[p.tipo].rotulo}`} onClick={() => ir(i + 1)}>
+                <span className="pino">{no && <svg viewBox="0 0 20 20" aria-hidden="true"><Icone tipo={no.tipo} /></svg>}</span>
+                {rotulos && <span className="legenda"><b>{no?.nome}</b><time>{horaExata(p.em)}</time>{p.erro ? <em className="tom-ruim">{p.erro}</em> : p.tipo !== 'ok' && <em className={`tom-${PASSOS[p.tipo].tom}`}>{PASSOS[p.tipo].rotulo}</em>}</span>}
+              </button>
+              {seguinte && <span className={`vao ${vao >= 1000 ? 'espera' : ''}`}>{vao >= 1000 && duracaoTexto(vao)}</span>}
+            </li>
+          )
+        })}
+      </ol>
+      {!rotulos && r.passo && <p className="passo-atual"><b>{nome(r.passo.no)}</b><em className={`tom-${PASSOS[r.passo.tipo].tom}`}>{PASSOS[r.passo.tipo].rotulo}</em><time>{horaExata(r.passo.em)}</time></p>}
     </div>
   )
 }

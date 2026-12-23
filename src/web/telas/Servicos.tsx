@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, useDados } from '../kit/api.ts'
-import { Botao, Campo, Cartao, Dialogo, Estado, Selo, Tabela, tentar, Topo } from '../kit/ui.tsx'
+import { Botao, Campo, Dialogo, Estado, Folha, tentar, Vazio } from '../kit/ui.tsx'
 import { horaExata, quando } from '../tipos.ts'
 
 interface Destino { id: number; metodo: string; url: string; modo: 'ok' | 'instavel' | 'fora'; status: number; falhas: number; ms: number; resposta: string }
@@ -8,6 +8,8 @@ interface Chamada { id: number; metodo: string; url: string; corpo: string; stat
 const NOVO: Omit<Destino, 'id'> = { metodo: 'POST', url: 'https://', modo: 'ok', status: 200, falhas: 1, ms: 100, resposta: '{\n  "ok": true\n}' }
 const MODOS = [['ok', 'Funcionando'], ['instavel', 'Instável'], ['fora', 'Fora do ar']] as const
 const semProtocolo = (u: string) => u.replace(/^https?:\/\//, '')
+/** Casa e caminho: “loja.example” e “/carrinhos/:id”. */
+const partir = (u: string): [string, string] => { const t = semProtocolo(u); const i = t.indexOf('/'); return i < 0 ? [t, '/'] : [t.slice(0, i), t.slice(i)] }
 
 export function Servicos() {
   const dados = useDados<{ destinos: Destino[]; chamadas: Chamada[] }>('/api/destinos')
@@ -15,22 +17,28 @@ export function Servicos() {
   const [ver, setVer] = useState<Chamada | null>(null)
   const salvar = ({ id, ...d }: Omit<Destino, 'id'> & { id?: number }) => tentar(async () => { await api(id ? `/api/destinos/${id}` : '/api/destinos', id ? 'PUT' : 'POST', d); await dados.recarregar() })
   const mudar = (x: Partial<Destino>) => setEditar((d) => d && { ...d, ...x })
+  const casas = new Map<string, Destino[]>()
+  for (const d of dados.dados?.destinos ?? []) { const [casa] = partir(d.url); casas.set(casa, [...(casas.get(casa) ?? []), d]) }
   return (
-    <>
-      <Topo titulo="Serviços" sub="Respondem aos nós HTTP. Nenhum pedido sai daqui."><Botao tipo="primario" onClick={() => setEditar(NOVO)}>Novo serviço</Botao></Topo>
+    <Folha titulo="Serviços" className="tomadas" acoes={<Botao tipo="primario" onClick={() => setEditar(NOVO)}>Novo serviço</Botao>}>
       <Estado {...dados}>
-        <ul className="servicos">{dados.dados?.destinos.map((d) => (
-          <li key={d.id} className={`cartao modo-${d.modo}`}>
-            <i className="luz" aria-hidden="true" /><div className="endereco"><b>{d.metodo}</b><code>{semProtocolo(d.url)}</code><small className="mudo">responde {d.status} em {d.ms} ms{d.modo === 'instavel' && `, depois de ${d.falhas === 1 ? 'uma falha' : `${d.falhas} falhas`}`}</small></div>
-            <div className="segmentos" role="group" aria-label={`Situação de ${semProtocolo(d.url)}`}>{MODOS.map(([m, r]) => <button type="button" key={m} aria-pressed={d.modo === m} onClick={() => { if (d.modo !== m) void salvar({ ...d, modo: m }) }}>{r}</button>)}</div>
-            <Botao pequeno onClick={() => setEditar(d)}>Editar</Botao>
-          </li>))}</ul>
-        <Cartao titulo="Últimos pedidos"><Tabela linhas={dados.dados?.chamadas ?? []} chave={(c) => c.id} aoAbrir={setVer} vazio="Nenhum pedido ainda" colunas={[
-          { titulo: '', ver: (c) => <Selo tom={c.status < 300 ? 'bom' : 'ruim'}>{c.status}</Selo> },
-          { titulo: 'Pedido', ver: (c) => <><b>{c.metodo}</b> {semProtocolo(c.url)}{c.repetida ? <small>chave já atendida, resposta repetida</small> : null}</> },
-          { titulo: 'Quando', ver: (c) => `${quando(c.em).split(',')[0]}, ${horaExata(c.em)}` },
-          { titulo: 'Tempo', num: true, ver: (c) => `${c.ms} ms` },
-        ]} /></Cartao>
+        <div className="quadro-tomadas">
+          <p className="mudo">Simulados: respondem aos nós HTTP sem sair daqui.</p>
+          {!casas.size && <Vazio>Nenhum serviço</Vazio>}
+          {[...casas].map(([casa, ds]) => (
+            <section key={casa}><h2>{casa}</h2><ul>{ds.map((d) => (
+              <li key={d.id}>
+                <button type="button" className="tomada" aria-label={`Editar ${d.metodo} ${semProtocolo(d.url)}`} onClick={() => setEditar(d)}><code><b>{d.metodo}</b> {partir(d.url)[1]}</code><small>{d.status} em {d.ms} ms{d.modo === 'instavel' && `, depois de ${d.falhas === 1 ? 'uma falha' : `${d.falhas} falhas`}`}</small></button>
+                <div className="posicoes" role="group" aria-label={`Situação de ${semProtocolo(d.url)}`}>{MODOS.map(([m, r]) => <button type="button" key={m} className={`m-${m}`} aria-pressed={d.modo === m} onClick={() => { if (d.modo !== m) void salvar({ ...d, modo: m }) }}><i aria-hidden="true" /><span data-rotulo={r}>{r}</span></button>)}</div>
+              </li>))}</ul></section>
+          ))}
+        </div>
+        <section className="trafego"><h2>Últimos pedidos</h2>
+          {!dados.dados?.chamadas.length && <Vazio>Nenhum pedido ainda</Vazio>}
+          <ol>{dados.dados?.chamadas.map((c) => <li key={c.id}><button type="button" onClick={() => setVer(c)}>
+            <b className={c.status < 300 ? 'tom-bom' : 'tom-ruim'}>{c.status}</b><span className="rota"><code>{c.metodo} {partir(c.url)[1]}</code><small>{partir(c.url)[0]}{c.repetida ? ', resposta repetida' : ''}</small></span><time>{horaExata(c.em)}<small>{quando(c.em).split(',')[0]}, {c.ms} ms</small></time>
+          </button></li>)}</ol>
+        </section>
       </Estado>
       {ver && <Dialogo titulo={`${ver.metodo} ${semProtocolo(ver.url)}`} aoFechar={() => setVer(null)}><h3>Enviado</h3><pre className="json">{JSON.stringify(JSON.parse(ver.corpo), null, 2)}</pre><h3>Resposta {ver.status}</h3><pre className="json">{JSON.stringify(JSON.parse(ver.resposta), null, 2)}</pre></Dialogo>}
       {editar && (
@@ -47,6 +55,6 @@ export function Servicos() {
           <Campo rotulo="Resposta" dica="Aceita {{ pedido.corpo.campo }} e {{ pedido.params.id }}.">{(id) => <textarea id={id} className="codigo" rows={9} spellCheck={false} value={editar.resposta} onChange={(e) => mudar({ resposta: e.target.value })} />}</Campo>
         </Dialogo>
       )}
-    </>
+    </Folha>
   )
 }

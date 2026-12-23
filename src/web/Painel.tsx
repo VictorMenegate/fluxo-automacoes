@@ -4,8 +4,8 @@ import { chaveLigacao, ehGatilho, GATILHOS, impedimento, portasDe, type Problema
 import type { Grafo, Item, Ligacao, No, NoDe, Params, Porta, TipoNo } from '../core/tipos.ts'
 import { CampoExpr, CamposDoItem, Foco, type Inseridor } from './CampoExpr.tsx'
 import { Gancho } from './Gancho.tsx'
-import { Botao, Campo } from './kit/ui.tsx'
-import { IconeSolto } from './Quadro.tsx'
+import { Botao, Campo, Xis } from './kit/ui.tsx'
+import { Icone } from './Quadro.tsx'
 import { PORTAS, quando, TIPOS, type Amostra, type Fluxo } from './tipos.ts'
 
 export const PADRAO: { [T in TipoNo]: () => Params[T] } = {
@@ -24,7 +24,7 @@ const FUSOS = [['America/Sao_Paulo', 'Brasília'], ['America/Manaus', 'Manaus'],
 
 export interface PropsPainel {
   fluxo: Fluxo; grafo: Grafo; no: No; problemas: Problema[]; amostra: Amostra; listas: string[]; sujo: boolean
-  aoMudar: (n: No, grupo?: string) => void; aoLigar: (l: Ligacao) => void; aoDesligar: (chave: string) => void; aoRemover: () => void; aoTrocarSegredo: () => void
+  aoMudar: (n: No, grupo?: string) => void; aoLigar: (l: Ligacao) => void; aoDesligar: (chave: string) => void; aoRemover: () => void; aoFechar: () => void; aoTrocarSegredo: () => void
 }
 
 export function Painel(p: PropsPainel) {
@@ -35,11 +35,13 @@ export function Painel(p: PropsPainel) {
   const gatilho = ehGatilho(no)
   return (
     <Foco value={foco}>
-      <header className="painel-topo">
-        <IconeSolto tipo={no.tipo} />
+      <header className={`gaveta-topo g-${TIPOS[no.tipo].grupo}`}>
+        <svg viewBox="0 0 20 20" className="i20" role="img" aria-label={TIPOS[no.tipo].rotulo}><Icone tipo={no.tipo} /></svg>
         <input aria-label="Nome do nó" maxLength={60} value={no.nome} onChange={(e) => p.aoMudar({ ...no, nome: e.target.value }, `nome-${no.id}`)} />
-        {!gatilho && <Botao tipo="fantasma" pequeno className="btn-perigo" onClick={p.aoRemover}>Remover</Botao>}
+        {!gatilho && <button type="button" className="fechar" aria-label="Remover nó" title="Remover" onClick={p.aoRemover}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M4 6h12M8 6V4h4v2M6 6l.7 10h6.6L14 6M8.5 9v4M11.5 9v4" /></svg></button>}
+        <button type="button" className="fechar" aria-label="Fechar" onClick={p.aoFechar}><Xis /></button>
       </header>
+      <div className="gaveta-corpo">
       {p.problemas.length > 0 && <ul className="problemas">{p.problemas.map((x) => <li key={x.texto} className={`tom-${x.nivel === 'erro' ? 'ruim' : 'aviso'}`}>{x.texto}</li>)}</ul>}
       {gatilho && (
         <div className="segmentos" role="group" aria-label="Gatilho">
@@ -49,6 +51,7 @@ export function Painel(p: PropsPainel) {
       <Campos {...p} item={item} />
       <Saidas {...p} />
       {!gatilho && item && no.tipo !== 'esperar' && <CamposDoItem item={item} />}
+      </div>
     </Foco>
   )
 }

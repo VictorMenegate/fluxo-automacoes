@@ -3,28 +3,39 @@ import { chaveLigacao, ehGatilho, gatilhoDe, impedimento, organizar, portasDe, t
 import type { Grafo, Ligacao, No, TipoNo } from '../../core/tipos.ts'
 import { api, useDados } from '../kit/api.ts'
 import { ir } from '../kit/rota.ts'
-import { avisar, Botao, Campo, Dialogo, Estado, Selo, tentar } from '../kit/ui.tsx'
+import { avisar, Botao, Campo, Dialogo, Estado, Selo, tentar, Xis } from '../kit/ui.tsx'
 import { PADRAO, Painel } from '../Painel.tsx'
 import { ALTO, IconeSolto, LARGO, Quadro, type Selecao } from '../Quadro.tsx'
-import { Controle, useReproducao } from '../Reproducao.tsx'
+import { LinhaDoTempo, useReproducao } from '../Reproducao.tsx'
 import { PORTAS, quando, STATUS, TIPOS, type Amostra, type Execucao, type Fluxo, type LinhaExecucao, type ResumoFluxo } from '../tipos.ts'
+import { useFolga } from '../useFolga.ts'
 
 const ACOES: TipoNo[] = ['filtro', 'condicao', 'transformar', 'esperar', 'http', 'gravar']
 interface Rascunho { base: string; versao: number; nome: string; grafo: Grafo }
 /** Alterações não salvas sobrevivem a uma ida a outra tela. */
 const rascunhos = new Map<number, Rascunho>()
 
-export function Editor({ id, noInicial }: { id?: number; noInicial?: string }) {
+interface PropsEditor { id?: number; noInicial?: string; /** Uma folha está aberta por cima. */ fundo: boolean; aoApagar: () => void }
+
+export function Editor({ id, ...p }: PropsEditor) {
   const fluxos = useDados<ResumoFluxo[]>('/api/fluxos')
+  const rever = fluxos.recarregar
+  // A mesa continua montada debaixo das folhas, onde se cria e se apaga fluxo.
+  const antes = useRef({ id, fundo: p.fundo })
+  useEffect(() => {
+    if (antes.current.id !== id || (antes.current.fundo && !p.fundo)) void rever()
+    antes.current = { id, fundo: p.fundo }
+  }, [id, p.fundo, rever])
   const escolhido = id ?? fluxos.dados?.[0]?.id
-  if (!fluxos.dados) return <Estado {...fluxos}>{null}</Estado>
-  if (escolhido === undefined) return <div className="vazio"><h1>Nenhum fluxo</h1><p><a href="#/fluxos">Criar o primeiro</a></p></div>
-  return <Carregar key={escolhido} id={escolhido} fluxos={fluxos.dados} noInicial={noInicial} />
+  if (!fluxos.dados) return <div className="mesa parada"><Estado {...fluxos}>{null}</Estado></div>
+  if (escolhido === undefined) return <div className="mesa parada" inert={p.fundo}><h1>Nenhum fluxo na mesa</h1><a className="btn btn-primario" href="#/fluxos">Criar o primeiro</a></div>
+  return <Carregar key={escolhido} id={escolhido} fluxos={fluxos.dados} {...p} />
 }
 
-function Carregar(p: { id: number; fluxos: ResumoFluxo[]; noInicial?: string }) {
-  const fluxo = useDados<Fluxo>(`/api/fluxos/${p.id}`)
-  return <Estado {...fluxo}>{fluxo.dados && <Mesa inicial={fluxo.dados} fluxos={p.fluxos} noInicial={p.noInicial} />}</Estado>
+function Carregar({ id, ...p }: PropsEditor & { id: number; fluxos: ResumoFluxo[] }) {
+  const fluxo = useDados<Fluxo>(`/api/fluxos/${id}`)
+  if (!fluxo.dados) return <div className="mesa parada"><Estado {...fluxo}>{null}</Estado></div>
+  return <Mesa inicial={fluxo.dados} {...p} />
 }
 
 /** Desfazer e refazer. Mudanças seguidas com o mesmo `grupo` (digitar, arrastar) viram uma só. */
@@ -44,7 +55,7 @@ function useHistorico(inicio: Grafo) {
 
 const retrato = (nome: string, g: Grafo) => JSON.stringify([nome, g])
 
-function Mesa({ inicial, fluxos, noInicial }: { inicial: Fluxo; fluxos: ResumoFluxo[]; noInicial?: string }) {
+function Mesa({ inicial, fluxos, noInicial, fundo, aoApagar }: Omit<PropsEditor, 'id'> & { inicial: Fluxo; fluxos: ResumoFluxo[] }) {
   const guardado = rascunhos.get(inicial.id)
   const [fluxo, setFluxo] = useState(inicial)
   const [nome, setNome] = useState(guardado?.nome ?? inicial.nome)
@@ -53,6 +64,8 @@ function Mesa({ inicial, fluxos, noInicial }: { inicial: Fluxo; fluxos: ResumoFl
   const [versao, setVersao] = useState(guardado?.versao ?? inicial.versao)
   const { grafo, mudar, ...hist } = useHistorico(guardado?.grafo ?? inicial.grafo)
   const [selecao, setSelecao] = useState<Selecao>(noInicial ? { no: noInicial } : null)
+  const [detalhes, setDetalhes] = useState(false)
+  const [paleta, setPaleta] = useState(false)
   const [ajuste, setAjuste] = useState(0)
   const [ocupado, setOcupado] = useState(false)
   const [apagar, setApagar] = useState(false)
@@ -62,6 +75,8 @@ function Mesa({ inicial, fluxos, noInicial }: { inicial: Fluxo; fluxos: ResumoFl
   const amostra = useDados<Amostra>(`/api/fluxos/${fluxo.id}/amostra`)
   const listas = useDados<{ nome: string }[]>('/api/listas')
   const ultimas = useDados<{ linhas: LinhaExecucao[] }>(`/api/execucoes?fluxo=${fluxo.id}`)
+  const reverListas = listas.recarregar
+  useEffect(() => { if (!fundo) void reverListas() }, [fundo, reverListas])
   const recente = ultimas.dados?.linhas[0]
   const [execucao, setExecucao] = useState<Execucao | null>(null)
   const alvo = execucao && (!recente || execucao.id >= recente.id) ? execucao.id : recente?.id
@@ -116,6 +131,7 @@ function Mesa({ inicial, fluxos, noInicial }: { inicial: Fluxo; fluxos: ResumoFl
     const novo = { id: novoId, tipo, nome: TIPOS[tipo].rotulo, x, y, params: PADRAO[tipo]() } as No
     mudar((g) => ({ nos: [...g.nos, novo], ligacoes: de && porta ? [...g.ligacoes, { de: de.id, porta, para: novoId }] : g.ligacoes }))
     setSelecao({ no: novoId })
+    setPaleta(false)
     if (!em) setAjuste((n) => n + 1)
   }
 
@@ -139,6 +155,7 @@ function Mesa({ inicial, fluxos, noInicial }: { inicial: Fluxo; fluxos: ResumoFl
 
   const teclas = useRef<(e: KeyboardEvent) => void>(() => {})
   teclas.current = (e) => {
+    if (fundo) return
     const campo = (e.target as HTMLElement).closest?.('input, textarea, select, dialog')
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (sujo) void salvar() }
     if (campo) return
@@ -149,51 +166,61 @@ function Mesa({ inicial, fluxos, noInicial }: { inicial: Fluxo; fluxos: ResumoFl
 
   const erros = problemas.filter((p) => p.nivel === 'erro').length
   const manual = gatilhoDe(grafo)?.tipo === 'manual'
+  const aberta = !!no || !!ligacao || detalhes
+  const folga = useFolga('editor', aberta)
+  const fechar = () => { setSelecao(null); setDetalhes(false) }
+  const nomeDo = (id: string) => grafo.nos.find((n) => n.id === id)?.nome
   return (
-    <div className="editor">
-      <header className="barra">
-        <h1><select aria-label="Fluxo" value={fluxo.id} onChange={(e) => ir(`/fluxos/${e.target.value}`)}>{fluxos.map((f) => <option key={f.id} value={f.id}>{f.id === fluxo.id ? nome : f.nome}</option>)}</select></h1>
-        {erros > 0 ? <Selo tom="ruim">{erros === 1 ? '1 erro' : `${erros} erros`}</Selo> : manual ? null : (
-          <label className="chave"><input type="checkbox" role="switch" checked={fluxo.ativo} disabled={ocupado} onChange={alternar} /><i aria-hidden="true" />{fluxo.ativo ? 'Ligado' : 'Desligado'}</label>)}
-        {fluxo.ativo && fluxo.proxima_em && <span className="mudo proxima">Próxima {quando(fluxo.proxima_em)}</span>}
-        <div className="acoes">
-          <Botao tipo="fantasma" aria-label="Desfazer" title="Desfazer" disabled={!hist.podeDesfazer} onClick={hist.desfazer}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M7 4 3.5 7.5 7 11M4 7.5h8a4 4 0 0 1 0 8H8" /></svg></Botao>
-          <Botao tipo="fantasma" aria-label="Refazer" title="Refazer" disabled={!hist.podeRefazer} onClick={hist.refazer}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M13 4l3.5 3.5L13 11M16 7.5H8a4 4 0 0 0 0 8h4" /></svg></Botao>
-          <Botao tipo="fantasma" onClick={() => { mudar(organizar); setAjuste((n) => n + 1) }}>Organizar</Botao>
-          <Botao disabled={!sujo || ocupado} onClick={salvar}>{sujo ? 'Salvar' : 'Salvo'}</Botao>
-          <Botao tipo="primario" disabled={ocupado || temErro(problemas)} onClick={executar}>Executar</Botao>
+    <div className={`mesa editor ${fundo ? 'fundo' : ''} ${aberta ? 'com-gaveta' : ''}`} inert={fundo}>
+      <Quadro grafo={grafo} foto={rep.desenho} problemas={problemas} selecao={selecao} aoSelecionar={(s) => { setSelecao(s); if (!s) setDetalhes(false) }} ajuste={ajuste} folga={folga}
+        edicao={{ mover: (id, x, y) => mudar((g) => ({ ...g, nos: g.nos.map((n) => (n.id === id ? { ...n, x, y } : n)) }), `mover-${id}`), ligar, remover, soltar: (t, x, y) => adicionar(t, { x, y }) }} />
+      <header className="placa">
+        <h1 className="troca"><span>{nome || 'Sem nome'}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path className="icone" d="m5 8 5 5 5-5" /></svg><select aria-label="Fluxo" value={fluxo.id} onChange={(e) => ir(`/fluxos/${e.target.value}`)}>{fluxos.map((f) => <option key={f.id} value={f.id}>{f.id === fluxo.id ? nome : f.nome}</option>)}</select></h1>
+        <div className="placa-linha">
+          {manual || erros > 0 ? null : (
+            <label className="chave"><input type="checkbox" role="switch" checked={fluxo.ativo} disabled={ocupado} onChange={alternar} /><i aria-hidden="true" />{fluxo.ativo ? 'Ligado' : 'Desligado'}</label>)}
+          <button type="button" className="solto" aria-expanded={detalhes && !selecao} onClick={() => { setDetalhes(selecao ? true : !detalhes); setSelecao(null) }}>{erros > 0 ? <Selo tom="ruim">{erros === 1 ? '1 erro' : `${erros} erros`}</Selo> : 'Detalhes'}</button>
+          {fluxo.ativo && fluxo.proxima_em && <span className="proxima">Próxima {quando(fluxo.proxima_em)}</span>}
         </div>
       </header>
-      <div className="paleta" role="toolbar" aria-label="Adicionar nó">
-        {ACOES.map((t) => <button type="button" key={t} draggable onDragStart={(e) => e.dataTransfer.setData('text/no', t)} onClick={() => adicionar(t)}><IconeSolto tipo={t} />{TIPOS[t].rotulo}</button>)}
+      <div className="comandos">
+        <button type="button" className="ferramenta so-celular" aria-label="Adicionar nó" aria-expanded={paleta} onClick={() => setPaleta(!paleta)}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M10 4v12M4 10h12" /></svg></button>
+        <button type="button" className="ferramenta" aria-label="Desfazer" title="Desfazer" disabled={!hist.podeDesfazer} onClick={hist.desfazer}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M7 4 3.5 7.5 7 11M4 7.5h8a4 4 0 0 1 0 8H8" /></svg></button>
+        <button type="button" className="ferramenta" aria-label="Refazer" title="Refazer" disabled={!hist.podeRefazer} onClick={hist.refazer}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M13 4l3.5 3.5L13 11M16 7.5H8a4 4 0 0 0 0 8h4" /></svg></button>
+        <button type="button" className="ferramenta" aria-label="Organizar" title="Organizar" onClick={() => { mudar(organizar); setAjuste((n) => n + 1) }}><svg viewBox="0 0 20 20" className="i20"><path className="icone" d="M3 8h5v4H3zM12 3h5v4h-5zM12 13h5v4h-5zM8 10h2V5h2M10 10v5h2" /></svg></button>
+        <Botao disabled={!sujo || ocupado} onClick={salvar}>{sujo ? 'Salvar' : 'Salvo'}</Botao>
+        <Botao tipo="primario" disabled={ocupado || temErro(problemas)} onClick={executar}>Executar</Botao>
       </div>
-      <Quadro grafo={grafo} foto={rep.desenho} problemas={problemas} selecao={selecao} aoSelecionar={setSelecao} ajuste={ajuste}
-        edicao={{ mover: (id, x, y) => mudar((g) => ({ ...g, nos: g.nos.map((n) => (n.id === id ? { ...n, x, y } : n)) }), `mover-${id}`), ligar, remover, soltar: (t, x, y) => adicionar(t, { x, y }) }} />
-      <div className="fita">
+      <div className={`paleta ${paleta ? 'aberta' : ''}`} role="toolbar" aria-label="Adicionar nó" aria-orientation="vertical">
+        {ACOES.map((t) => <button type="button" key={t} className={`g-${TIPOS[t].grupo}`} draggable onDragStart={(e) => e.dataTransfer.setData('text/no', t)} onClick={() => adicionar(t)}><IconeSolto tipo={t} /><span>{TIPOS[t].rotulo}</span></button>)}
+      </div>
+      <section className="doca" aria-label="Última execução">
         {visivel ? (
-          <><a href={`#/execucoes/${visivel.id}`}><Selo tom={STATUS[visivel.status].tom}>{STATUS[visivel.status].rotulo}</Selo><span>{quando(visivel.criada_em)}</span></a><Controle r={rep} grafo={visivel.grafo} /></>
-        ) : <span className="mudo">{sujo ? 'Alterações não salvas' : 'Este desenho ainda não rodou'}</span>}
-      </div>
-      <aside className="painel" aria-label="Detalhes">
+          <><a className="qual" href={`#/execucoes/${visivel.id}`}><Selo tom={STATUS[visivel.status].tom}>{STATUS[visivel.status].rotulo}</Selo><time>{quando(visivel.criada_em)}</time></a><LinhaDoTempo r={rep} grafo={visivel.grafo} /></>
+        ) : <p className="mudo">{sujo ? 'Alterações não salvas' : 'Este desenho ainda não rodou'}</p>}
+      </section>
+      {aberta && <aside className="gaveta" key={no ? 'no' : ligacao ? 'ligacao' : 'fluxo'} aria-label="Detalhes">
         {no ? (
           <Painel key={no.id} fluxo={fluxo} grafo={grafo} no={no} sujo={sujo} problemas={problemas.filter((p) => p.no === no.id)} amostra={amostra.dados ?? {}} listas={listas.dados?.map((l) => l.nome) ?? []}
-            aoMudar={(n, grupo) => mudar((g) => ({ ...g, nos: g.nos.map((x) => (x.id === n.id ? n : x)) }), grupo)} aoLigar={ligar} aoDesligar={desligar} aoRemover={remover}
+            aoMudar={(n, grupo) => mudar((g) => ({ ...g, nos: g.nos.map((x) => (x.id === n.id ? n : x)) }), grupo)} aoLigar={ligar} aoDesligar={desligar} aoRemover={remover} aoFechar={fechar}
             aoTrocarSegredo={() => tentar(async () => setFluxo(await api<Fluxo>(`/api/fluxos/${fluxo.id}/segredo`, 'POST')), 'Segredo trocado')} />
         ) : ligacao ? (
-          <><h2>Ligação</h2><p>{grafo.nos.find((n) => n.id === ligacao.de)?.nome} <b className={`de-${ligacao.porta}`}>{PORTAS[ligacao.porta]}</b> → {grafo.nos.find((n) => n.id === ligacao.para)?.nome}</p><Botao tipo="perigo" onClick={remover}>Remover ligação</Botao></>
+          <><header className={`gaveta-topo g-${TIPOS[grafo.nos.find((n) => n.id === ligacao.de)?.tipo ?? 'manual'].grupo}`}><h2>Ligação</h2><button type="button" className="fechar" aria-label="Fechar" onClick={fechar}><Xis /></button></header>
+            <div className="gaveta-corpo"><dl className="ponta-a-ponta"><dt>Sai de</dt><dd>{nomeDo(ligacao.de)} <b className={`de-${ligacao.porta}`}>{PORTAS[ligacao.porta]}</b></dd><dt>Entra em</dt><dd>{nomeDo(ligacao.para)}</dd></dl><div><Botao tipo="perigo" onClick={remover}>Remover ligação</Botao></div></div></>
         ) : (
-          <>
-            <Campo rotulo="Nome do fluxo">{(cid) => <input id={cid} maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} />}</Campo>
-            {problemas.length > 0 && <div><h3>A corrigir</h3><ul className="problemas">{problemas.map((p, i) => <li key={i} className={`tom-${p.nivel === 'erro' ? 'ruim' : 'aviso'}`}>{p.no ? <button type="button" onClick={() => setSelecao({ no: p.no! })}><b>{grafo.nos.find((n) => n.id === p.no)?.nome}</b> {p.texto}</button> : p.texto}</li>)}</ul></div>}
-            {!!ultimas.dados?.linhas.length && <div><h3>Execuções</h3><ul className="ultimas">{ultimas.dados.linhas.slice(0, 8).map((e) => <li key={e.id}><a href={`#/execucoes/${e.id}`}><i className={`bola tom-${STATUS[e.status].tom}`} />{quando(e.criada_em)}<span>{e.retentativas ? `${e.retentativas + 1} tentativas` : STATUS[e.status].rotulo}</span></a></li>)}</ul></div>}
+          <><header className="gaveta-topo"><h2>Detalhes do fluxo</h2><button type="button" className="fechar" aria-label="Fechar" onClick={fechar}><Xis /></button></header>
+          <div className="gaveta-corpo">
+            <Campo rotulo="Nome">{(cid) => <input id={cid} maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} />}</Campo>
+            {problemas.length > 0 && <div><h3>A corrigir</h3><ul className="problemas">{problemas.map((p, i) => <li key={i} className={`tom-${p.nivel === 'erro' ? 'ruim' : 'aviso'}`}>{p.no ? <button type="button" onClick={() => setSelecao({ no: p.no! })}><b>{nomeDo(p.no)}</b> {p.texto}</button> : p.texto}</li>)}</ul></div>}
+            {!!ultimas.dados?.linhas.length && <div><h3>Execuções</h3><ul className="ultimas">{ultimas.dados.linhas.slice(0, 8).map((e) => <li key={e.id}><a href={`#/execucoes/${e.id}`}><time>{quando(e.criada_em)}</time><Selo tom={STATUS[e.status].tom}>{STATUS[e.status].rotulo}</Selo></a></li>)}</ul></div>}
             <div className="linha-flex">
-              <Botao pequeno onClick={() => tentar(async () => { const f = await api<Fluxo>(`/api/fluxos/${fluxo.id}/duplicar`, 'POST'); ir(`/fluxos/${f.id}`) }, 'Cópia criada')}>Duplicar</Botao>
-              <Botao pequeno tipo="perigo" disabled={fluxo.ativo} title={fluxo.ativo ? 'Desligue antes de apagar' : undefined} onClick={() => setApagar(true)}>Apagar</Botao>
+              <Botao onClick={() => tentar(async () => { const f = await api<Fluxo>(`/api/fluxos/${fluxo.id}/duplicar`, 'POST'); ir(`/fluxos/${f.id}`) }, 'Cópia criada')}>Duplicar</Botao>
+              <Botao tipo="perigo" disabled={fluxo.ativo} title={fluxo.ativo ? 'Desligue antes de apagar' : undefined} onClick={() => setApagar(true)}>Apagar</Botao>
             </div>
-          </>
+          </div></>
         )}
-      </aside>
-      {apagar && <Dialogo titulo={`Apagar “${fluxo.nome}”?`} aoFechar={() => setApagar(false)} pe={<><Botao onClick={() => setApagar(false)}>Voltar</Botao><Botao tipo="perigo" onClick={() => tentar(async () => { await api(`/api/fluxos/${fluxo.id}`, 'DELETE'); rascunhos.delete(fluxo.id); ir('/fluxos') }, 'Fluxo apagado')}>Apagar</Botao></>}><p>O histórico de execuções vai junto. As listas ficam.</p></Dialogo>}
+      </aside>}
+      {apagar && <Dialogo titulo={`Apagar “${fluxo.nome}”?`} aoFechar={() => setApagar(false)} pe={<><Botao onClick={() => setApagar(false)}>Voltar</Botao><Botao tipo="perigo" onClick={() => tentar(async () => { await api(`/api/fluxos/${fluxo.id}`, 'DELETE'); rascunhos.delete(fluxo.id); aoApagar() }, 'Fluxo apagado')}>Apagar</Botao></>}><p>O histórico de execuções vai junto. As listas ficam.</p></Dialogo>}
     </div>
   )
 }

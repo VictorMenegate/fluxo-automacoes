@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import { usarTransporte } from './kit/api.ts'
 import { Avisos } from './kit/ui.tsx'
+import './kit/fontes.css'
 import './kit/kit.css'
 import './app.css'
 
