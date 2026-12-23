@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, useDados } from '../kit/api.ts'
 import { Botao, Campo, Dialogo, Estado, Folha, tentar, Vazio } from '../kit/ui.tsx'
+import { Tomada } from '../Arte.tsx'
 import { horaExata, quando } from '../tipos.ts'
 
 interface Destino { id: number; metodo: string; url: string; modo: 'ok' | 'instavel' | 'fora'; status: number; falhas: number; ms: number; resposta: string }
@@ -17,21 +18,22 @@ export function Servicos() {
   const [ver, setVer] = useState<Chamada | null>(null)
   const salvar = ({ id, ...d }: Omit<Destino, 'id'> & { id?: number }) => tentar(async () => { await api(id ? `/api/destinos/${id}` : '/api/destinos', id ? 'PUT' : 'POST', d); await dados.recarregar() })
   const mudar = (x: Partial<Destino>) => setEditar((d) => d && { ...d, ...x })
-  const casas = new Map<string, Destino[]>()
-  for (const d of dados.dados?.destinos ?? []) { const [casa] = partir(d.url); casas.set(casa, [...(casas.get(casa) ?? []), d]) }
+  const destinos = dados.dados?.destinos ?? []
   return (
-    <Folha titulo="Serviços" className="tomadas" acoes={<Botao tipo="primario" onClick={() => setEditar(NOVO)}>Novo serviço</Botao>}>
+    <Folha titulo="Serviços" className="tomadas" acoes={<Botao tipo="tinta" onClick={() => setEditar(NOVO)}>Novo serviço</Botao>}>
       <Estado {...dados}>
         <div className="quadro-tomadas">
-          <p className="mudo">Simulados: respondem aos nós HTTP sem sair daqui.</p>
-          {!casas.size && <Vazio>Nenhum serviço</Vazio>}
-          {[...casas].map(([casa, ds]) => (
-            <section key={casa}><h2>{casa}</h2><ul>{ds.map((d) => (
-              <li key={d.id}>
-                <button type="button" className="tomada" aria-label={`Editar ${d.metodo} ${semProtocolo(d.url)}`} onClick={() => setEditar(d)}><code><b>{d.metodo}</b> {partir(d.url)[1]}</code><small>{d.status} em {d.ms} ms{d.modo === 'instavel' && `, depois de ${d.falhas === 1 ? 'uma falha' : `${d.falhas} falhas`}`}</small></button>
-                <div className="posicoes" role="group" aria-label={`Situação de ${semProtocolo(d.url)}`}>{MODOS.map(([m, r]) => <button type="button" key={m} className={`m-${m}`} aria-pressed={d.modo === m} onClick={() => { if (d.modo !== m) void salvar({ ...d, modo: m }) }}><i aria-hidden="true" /><span data-rotulo={r}>{r}</span></button>)}</div>
-              </li>))}</ul></section>
-          ))}
+          <p className="aviso-simulado">Simulados: respondem aos nós HTTP sem sair daqui.</p>
+          {!destinos.length && <Vazio>Nenhum serviço</Vazio>}
+          <ul>{destinos.map((d) => (
+            <li key={d.id} className={`servico m-${d.modo}`}>
+              <button type="button" className="tomada" aria-label={`Editar ${d.metodo} ${semProtocolo(d.url)}`} onClick={() => setEditar(d)}>
+                <Tomada modo={d.modo} />
+                <b>{partir(d.url)[0]}</b><code>{d.metodo} {partir(d.url)[1]}</code>
+                <small>{d.modo === 'fora' ? '503' : d.status} em {d.ms} ms{d.modo === 'instavel' && `, depois de ${d.falhas === 1 ? 'uma falha' : `${d.falhas} falhas`}`}</small>
+              </button>
+              <div className="posicoes" role="group" aria-label={`Situação de ${semProtocolo(d.url)}`}>{MODOS.map(([m, r]) => <button type="button" key={m} aria-pressed={d.modo === m} onClick={() => { if (d.modo !== m) void salvar({ ...d, modo: m }) }}><span data-rotulo={r}>{r}</span></button>)}</div>
+            </li>))}</ul>
         </div>
         <section className="trafego"><h2>Últimos pedidos</h2>
           {!dados.dados?.chamadas.length && <Vazio>Nenhum pedido ainda</Vazio>}
