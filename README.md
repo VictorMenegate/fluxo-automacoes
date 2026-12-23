@@ -2,6 +2,8 @@
 
 Editor visual e motor de automações: desenhe o fluxo, ligue o gatilho e veja por onde cada item passou, com novas tentativas e retomada a partir da falha.
 
+**[Abrir no navegador](https://victormenegate.github.io/projetos/fluxo-automacoes/)**, sem instalar nada. Feito com React, TypeScript, API REST em Node.js, SQL, testes automatizados, Docker e integração contínua.
+
 ![Mesa com um fluxo de pedidos: módulos ilustrados ligados por cabos coloridos, a quantidade de itens em cada cabo e a linha do tempo da última execução](docs/inicio.png)
 
 A loja, as pessoas e os serviços são fictícios. Os nós HTTP falam com um simulador local; nenhum pedido sai do processo.
